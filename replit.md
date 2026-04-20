@@ -47,7 +47,11 @@ Smart broker layer over an external Memory Subsystem. Lives entirely under
 - `mcp-stdio.ts` — local stdio entrypoint for MCP clients that prefer stdio.
 
 ### Required env vars (Memory Subsystem)
-- `MEMORY_API_BASE_URL` — base URL of the external Memory API.
+- `MEMORY_API_BASE_URL` — base URL of the external Memory API. May be either the
+  host root (e.g. `https://memory-subsystem.replit.app`) or the same URL with a
+  trailing `/api` (or `/api/`); the client normalizes by stripping a trailing
+  `/api` so the per-call paths (`/api/ingest/text`, `/api/search`, …) always
+  land correctly.
 - `MEMORY_API_KEY` — bearer token (never logged; `Authorization` is redacted).
 - `MCP_BRIDGE_TOKEN` (optional) — when set, every request to `/api/mcp` must
   carry `Authorization: Bearer <token>`. Strongly recommended whenever the

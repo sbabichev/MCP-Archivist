@@ -39,7 +39,14 @@ export class MemoryClient {
     if (!opts.apiKey) {
       throw new Error("MemoryClient: apiKey is required");
     }
-    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    // Normalize: drop trailing slashes, then drop a trailing `/api` segment if
+    // present. The Memory API exposes its routes under `/api/...` and this
+    // client always prepends `/api/...` to every path, so accepting a
+    // baseUrl that already ends in `/api` (or `/api/`) avoids the
+    // double-`/api/api/...` 404 trap.
+    this.baseUrl = opts.baseUrl
+      .replace(/\/+$/, "")
+      .replace(/\/api$/, "");
     this.apiKey = opts.apiKey;
     this.fetchImpl = opts.fetchImpl ?? fetch;
   }
