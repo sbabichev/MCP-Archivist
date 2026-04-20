@@ -46,6 +46,12 @@ Smart broker layer over an external Memory Subsystem. Lives entirely under
   so `tools/list` works without env vars.
 - `mcp-stdio.ts` — local stdio entrypoint for MCP clients that prefer stdio.
 
+### Landing artifact
+- `artifacts/landing/` — minimal static React+Vite page mounted at `/`. It only
+  documents the MCP bridge (endpoints, tools, quick-start curl). Its sole
+  purpose is to make the project publishable through the standard Publish UI,
+  which requires at least one user-facing artifact alongside the api-server.
+
 ### Required env vars (Memory Subsystem)
 - `MEMORY_API_BASE_URL` — base URL of the external Memory API. May be either the
   host root (e.g. `https://memory-subsystem.replit.app`) or the same URL with a
