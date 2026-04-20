@@ -25,3 +25,41 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Archivist Core + MCP Bridge (v0)
+
+Smart broker layer over an external Memory Subsystem. Lives entirely under
+`artifacts/api-server/src/`:
+
+- `memory-client/` — typed HTTP client for the external Memory API (4 endpoints +
+  healthz). No retries (ingest is non-idempotent).
+- `archivist/` — deterministic intent classifier (`intent.ts`), mode executors
+  (`modes.ts`), response shaping (`response-shaping.ts`), and the single
+  `handle()` orchestrator (`core.ts`).
+- `archivist/llm/` — pluggable LLM. `stub` is always available; `gemini`
+  activates only when `AI_INTEGRATIONS_GEMINI_BASE_URL` and
+  `AI_INTEGRATIONS_GEMINI_API_KEY` are set. Auto-selected by `selectLLM("auto")`.
+- `mcp/` — MCP tool surface: `archivist_handle`, `memory_ingest`,
+  `memory_search`, `memory_build_context`, `memory_get_note`.
+- `routes/mcp.ts` — stateless streamable-HTTP transport mounted at
+  `/api/mcp`. Memory client is constructed lazily on first tool invocation,
+  so `tools/list` works without env vars.
+- `mcp-stdio.ts` — local stdio entrypoint for MCP clients that prefer stdio.
+
+### Required env vars (Memory Subsystem)
+- `MEMORY_API_BASE_URL` — base URL of the external Memory API.
+- `MEMORY_API_KEY` — bearer token (never logged; `Authorization` is redacted).
+
+### Useful commands
+- `pnpm --filter @workspace/api-server run archivist-smoke` — in-process smoke
+  test that calls `handle()` with 5 canned inputs (requires Memory env vars).
+- `pnpm --filter @workspace/api-server run mcp:stdio` — run the MCP server over
+  stdio.
+- `curl -X POST $REPLIT_DEV_DOMAIN/api/mcp/ -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+  — list tools over HTTP.
+
+### Design constraints (v0)
+- No save-back: ingest only fires when intent classification picks INGEST.
+- No retries on any Memory call.
+- Empty hits is a valid 200; SEARCH falls through to CONTEXT once on empty.
+- LLM is optional and degrades to deterministic on any error.
