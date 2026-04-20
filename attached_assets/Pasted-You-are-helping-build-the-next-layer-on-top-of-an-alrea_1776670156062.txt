@@ -1,0 +1,201 @@
+You are helping build the next layer on top of an already working Memory Subsystem.
+
+Current state:
+
+* The Memory Subsystem already exists and works.
+* It exposes these protected endpoints:
+
+  * POST /api/ingest/text
+  * GET /api/notes/:id
+  * POST /api/search
+  * POST /api/context/build
+* It uses Bearer auth with MEMORY_API_KEY.
+* It stores notes, entities, note links, raw items in Postgres.
+* It supports ingest, search, note fetch, and context building.
+
+New goal:
+Build an "Archivist Core + MCP Bridge" layer.
+
+Important architectural decision:
+Do NOT build a standalone agent with its own memory.
+Do NOT duplicate memory logic.
+Instead build:
+
+1. Archivist Core = the smart orchestration layer
+2. MCP Bridge = the universal access layer for external clients/tools
+
+The architecture should become:
+
+Client / Tool Host
+-> MCP Bridge
+-> Archivist Core
+-> Memory API
+-> Memory Subsystem
+
+What Archivist Core is responsible for:
+
+* understanding the user's intent
+* deciding the operation mode
+* rewriting vague user requests into memory-friendly queries
+* choosing which Memory API endpoint to call
+* post-processing memory results into a clean response object
+* optionally deciding whether something should be saved back to memory
+* using LLM where semantic interpretation adds value
+
+What Archivist Core is NOT responsible for:
+
+* storing memory itself
+* implementing search internally
+* implementing retrieval logic that already exists in Memory API
+* replacing the Memory Subsystem
+* becoming a giant autonomous agent framework
+
+Core operating modes:
+
+1. INGEST
+
+   * when the user wants to save or remember something
+   * calls POST /api/ingest/text
+
+2. SEARCH
+
+   * when the user wants to find specific existing memory
+   * calls POST /api/search
+
+3. CONTEXT
+
+   * when the user asks a question that should be answered from stored knowledge
+   * calls POST /api/context/build
+
+4. NOTE_FETCH
+
+   * when a specific note id needs to be loaded
+   * calls GET /api/notes/:id
+
+LLM usage policy:
+Use LLM inside Archivist Core only for:
+
+* intent classification
+* query rewriting
+* deciding between SEARCH vs CONTEXT
+* compact answer shaping
+* optional save-back decision support
+
+Do NOT use LLM where simple deterministic logic is enough.
+Prefer deterministic fallbacks.
+The system must remain usable if LLM is unavailable.
+
+Desired implementation style:
+
+* keep this as a modular monolith
+* use the existing TypeScript stack in the Replit workspace
+* use Express 5, Drizzle ORM/Zod/OpenAPI conventions already present
+* build clear layers and avoid overengineering
+* do not create distributed microservices
+* do not create a complicated multi-agent framework
+* do not redesign the Memory API
+
+Implementation target:
+Create a new layer with:
+
+* Archivist Core service module
+* Memory API client module
+* optional LLM adapter abstraction for Archivist Core
+* MCP Bridge surface
+
+Suggested folder additions:
+
+* lib/archivist/
+
+  * core.ts
+  * intent.ts
+  * modes.ts
+  * query-rewrite.ts
+  * response-shaping.ts
+  * saveback.ts
+* lib/memory-client/
+
+  * client.ts
+  * types.ts
+* lib/mcp/
+
+  * server.ts
+  * tools.ts
+  * handlers.ts
+
+Functional requirements for Archivist Core:
+
+* input: plain user request
+* output: structured decision + memory result + final response
+* should produce an internal object like:
+  {
+  mode: "ingest" | "search" | "context" | "note_fetch",
+  rewrittenQuery?: string,
+  memoryCall: {
+  endpoint: string,
+  payload?: object
+  },
+  result: object,
+  finalText?: string
+  }
+
+Behavior requirements:
+
+* if input clearly means "save this", choose INGEST
+* if input clearly means "find X", choose SEARCH
+* if input asks "what do we know / summarize / explain", choose CONTEXT
+* if input references a note id, choose NOTE_FETCH
+* if ambiguous, prefer SEARCH over CONTEXT unless synthesis is clearly needed
+
+MCP Bridge requirements:
+
+* expose a small, clean tool surface
+* do not mirror every low-level internal detail
+* at minimum expose:
+
+  * archivist_handle
+  * memory_ingest
+  * memory_search
+  * memory_build_context
+  * memory_get_note
+* archivist_handle should be the primary smart entrypoint
+* the direct memory_* tools should remain available for debugging and power users
+
+LLM abstraction:
+Create an ArchivistLLM abstraction with methods like:
+
+* classifyIntent(input)
+* rewriteQuery(input)
+* shapeAnswer(input, memoryResult)
+* shouldSave(input, memoryResult)
+
+Provide:
+
+* one real adapter using the available Replit/Gemini integration if possible
+* one deterministic fallback adapter so the system still works without model access
+
+Out of scope for this phase:
+
+* auth redesign
+* multi-user identity
+* billing
+* full production observability
+* autonomous looping behavior
+* memory cleanup/linting
+* vector search
+* replacing the inspector UI
+
+Main development goal:
+Create the first working Archivist Core and MCP Bridge, so multiple external tools can access one shared memory system through a common smart layer.
+
+What to build first:
+
+1. Memory API client
+2. Archivist Core with deterministic routing
+3. LLM-assisted intent/query layer behind an abstraction
+4. MCP Bridge with minimal tool surface
+5. smoke test the flows end-to-end
+
+Important:
+Keep the implementation boring, explicit, and inspectable.
+Optimize for a working universal memory access layer, not for agent magic.
