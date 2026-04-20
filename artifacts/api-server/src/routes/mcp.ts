@@ -34,9 +34,28 @@ function getDeps() {
   return lazyDeps;
 }
 
+// Optional bearer-token guard. When MCP_BRIDGE_TOKEN is set, every
+// request to /api/mcp must carry a matching `Authorization: Bearer …`
+// header. When unset, the route is open (suitable for trusted local /
+// internal-network use).
+const BRIDGE_TOKEN = process.env["MCP_BRIDGE_TOKEN"];
+function checkBridgeAuth(req: Request, res: Response): boolean {
+  if (!BRIDGE_TOKEN) return true;
+  const header = req.headers.authorization;
+  const expected = `Bearer ${BRIDGE_TOKEN}`;
+  if (header === expected) return true;
+  res.status(401).json({
+    jsonrpc: "2.0",
+    error: { code: -32000, message: "Unauthorized" },
+    id: null,
+  });
+  return false;
+}
+
 // Stateless streamable-HTTP MCP endpoint: a fresh server + transport per
 // request. Simpler than session management and adequate for v0.
 router.post("/", async (req: Request, res: Response) => {
+  if (!checkBridgeAuth(req, res)) return;
   let transport: StreamableHTTPServerTransport | null = null;
   try {
     const deps = getDeps();

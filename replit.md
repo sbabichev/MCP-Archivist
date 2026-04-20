@@ -49,10 +49,15 @@ Smart broker layer over an external Memory Subsystem. Lives entirely under
 ### Required env vars (Memory Subsystem)
 - `MEMORY_API_BASE_URL` — base URL of the external Memory API.
 - `MEMORY_API_KEY` — bearer token (never logged; `Authorization` is redacted).
+- `MCP_BRIDGE_TOKEN` (optional) — when set, every request to `/api/mcp` must
+  carry `Authorization: Bearer <token>`. Strongly recommended whenever the
+  api-server is internet-accessible.
 
 ### Useful commands
-- `pnpm --filter @workspace/api-server run archivist-smoke` — in-process smoke
-  test that calls `handle()` with 5 canned inputs (requires Memory env vars).
+- `pnpm --filter @workspace/api-server run archivist-smoke` — end-to-end smoke
+  that drives `/api/mcp/` over JSON-RPC with 5 canned inputs (requires the
+  api-server to be running and Memory env vars to be set; honors
+  `MCP_BRIDGE_TOKEN` and `ARCHIVIST_SMOKE_URL`).
 - `pnpm --filter @workspace/api-server run mcp:stdio` — run the MCP server over
   stdio.
 - `curl -X POST $REPLIT_DEV_DOMAIN/api/mcp/ -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
