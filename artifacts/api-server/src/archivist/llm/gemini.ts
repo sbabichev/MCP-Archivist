@@ -121,7 +121,14 @@ ${input}`;
 
     async shapeAnswer({ userInput, bundleMarkdown }) {
       if (!bundleMarkdown.trim()) return null;
-      const prompt = `Using ONLY the notes below, answer the user's question concisely (2-4 sentences). If the notes do not answer it, say so plainly.
+      const prompt = `You are answering the user's question using ONLY the notes below. Do not invent facts that are not present.
+
+Format your answer as plain text (no headings, no code fences) with this structure:
+1. A 1-2 sentence direct summary that answers the question.
+2. If — and only if — there are 3 or more distinct key details worth calling out, follow with a short bulleted list (use "- " bullets, max 5 bullets, each one short).
+3. Optionally, end with one short line that contrasts or analogizes the main entities, e.g. "X = storage, Y = auth, Z = UI". Skip this line if it would be filler.
+
+If the notes do not contain enough information to answer, respond with exactly: the notes do not answer that.
 
 User question:
 ${userInput}

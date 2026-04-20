@@ -26,19 +26,28 @@ const SAVE_PHRASES = [
 const CONTEXT_PHRASES = [
   /^\s*summari[sz]e\b/i,
   /^\s*explain\b/i,
+  /^\s*describe\b/i,
+  /^\s*what\s+is\b/i,
+  /^\s*what\s+are\b/i,
   /^\s*what\s+did\s+we\s+(decide|conclude|agree|say)\b/i,
   /^\s*what\s+do\s+we\s+know\s+about\b/i,
   /^\s*how\s+(should|do|did)\b/i,
   /^\s*why\s+\w+/i,
   /^\s*give\s+me\s+context\b/i,
   /\bgiven\s+prior\s+notes\b/i,
+  // Russian definitional / synthesis phrases
+  /^\s*что\s+такое\b/i,
+  /^\s*что\s+за\b/i,
+  /^\s*расскажи(те)?\b/i,
+  /^\s*объясни(те)?\b/i,
+  /^\s*опиши(те)?\b/i,
+  /^\s*напиши(те)?\s+.*\b(о|про)\b/i,
 ];
 
 const SEARCH_PHRASES = [
   /^\s*find\b/i,
   /^\s*search\b/i,
   /^\s*lookup\b/i,
-  /^\s*what\s+is\b/i,
   /^\s*who\s+is\b/i,
   /^\s*the\s+\w+\s+project\b/i,
 ];
@@ -99,7 +108,7 @@ export function classifyIntentDeterministic(rawInput: string): IntentResult {
     if (re.test(input)) {
       const cleaned = stripPrefix(
         input,
-        /^\s*(summari[sz]e|explain|give\s+me\s+context\s*(on|about)?)\s*[:,]?\s*/i,
+        /^\s*(summari[sz]e|explain|describe|what\s+is|what\s+are|give\s+me\s+context\s*(on|about)?|что\s+такое|что\s+за|расскажи(те)?(\s+(мне|нам))?(\s+(о|про))?|объясни(те)?(\s+(мне|нам))?|опиши(те)?|напиши(те)?\s+.*?\s+(о|про)\s+)\s*[:,]?\s*/i,
       );
       return {
         mode: "context",
@@ -113,7 +122,7 @@ export function classifyIntentDeterministic(rawInput: string): IntentResult {
     if (re.test(input)) {
       const cleaned = stripPrefix(
         input,
-        /^\s*(find|search( for)?|lookup|what\s+is|who\s+is)\s*[:,]?\s*/i,
+        /^\s*(find|search( for)?|lookup|who\s+is)\s*[:,]?\s*/i,
       );
       return {
         mode: "search",

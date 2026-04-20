@@ -90,14 +90,50 @@ export async function runSearch(
     };
   }
 
+  // Non-empty hits: try to synthesize an answer from titles+summaries.
+  const deterministic = shapeSearchText(input.query, result);
+  let finalText = deterministic;
+  if (result.hits.length > 0) {
+    const bundleMarkdown = buildSearchBundleMarkdown(input.query, result.hits);
+    if (bundleMarkdown.trim().length > 0) {
+      const shaped = await deps.llm
+        .shapeAnswer({
+          userInput: input.userInput,
+          bundleMarkdown,
+        })
+        .catch(() => null);
+      if (shaped && shaped.length > 0) {
+        finalText = shaped;
+      }
+    }
+  }
+
   return {
     mode: "search",
     rewrittenQuery: rewritten ?? undefined,
     memoryCall: { endpoint: "POST /api/search", payload },
     result,
-    finalText: shapeSearchText(input.query, result),
+    finalText,
     meta: { intentReason: input.intentReason, llm: deps.llm.name },
   };
+}
+
+function buildSearchBundleMarkdown(
+  query: string,
+  hits: Array<{
+    note: { id: string; type: string; title: string; summary?: string | null };
+    score: number;
+  }>,
+): string {
+  const lines: string[] = [`# Search results for "${query}"`, ""];
+  for (const h of hits) {
+    const summary = h.note.summary?.trim();
+    lines.push(`## [${h.note.type}] ${h.note.title}`);
+    lines.push(`id: ${h.note.id}`);
+    if (summary) lines.push("", summary);
+    lines.push("");
+  }
+  return lines.join("\n");
 }
 
 export async function runContext(
@@ -115,7 +151,10 @@ export async function runContext(
   };
   const result = await deps.memory.buildContext(payload);
 
-  // If we have a non-empty bundle, optionally let the LLM shape an answer.
+  // If we have a non-empty bundle, let the LLM shape an answer that becomes
+  // the user-facing finalText. The deterministic listing remains available in
+  // `result` for inspection. Fall back to deterministic text if the LLM
+  // returns nothing.
   let finalText = shapeContextText(input.query, result);
   if (result.hits.length > 0 && result.bundleMarkdown.trim().length > 0) {
     const shaped = await deps.llm
@@ -125,7 +164,7 @@ export async function runContext(
       })
       .catch(() => null);
     if (shaped && shaped.length > 0) {
-      finalText = `${finalText}\n\nAnswer:\n${shaped}`;
+      finalText = shaped;
     }
   }
 
