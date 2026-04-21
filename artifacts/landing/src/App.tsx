@@ -128,10 +128,13 @@ function Page() {
         </section>
 
         <section style={{ marginBottom: 40 }}>
-          <h2 style={sectionTitle}>Quick start</h2>
+          <h2 style={sectionTitle}>Quick start (direct HTTP)</h2>
           <div style={card}>
             <div style={{ color: "#94a3b8", fontSize: 14, marginBottom: 8 }}>
-              List available tools over JSON-RPC:
+              List available tools over JSON-RPC. Both{" "}
+              <code style={inlineCode}>/api/mcp</code> and{" "}
+              <code style={inlineCode}>/api/mcp/</code> work; the{" "}
+              <code style={inlineCode}>Accept</code> header is required.
             </div>
             <pre style={pre}>
 {`curl -X POST <this-domain>/api/mcp/ \\
@@ -150,6 +153,64 @@ function Page() {
               When <code style={inlineCode}>MCP_BRIDGE_TOKEN</code> is set on
               the server, every request to <code style={inlineCode}>/api/mcp</code>{" "}
               must carry <code style={inlineCode}>Authorization: Bearer &lt;token&gt;</code>.
+            </div>
+          </div>
+        </section>
+
+        <section style={{ marginBottom: 40 }}>
+          <h2 style={sectionTitle}>
+            Connect from Claude Desktop / Cursor / Cline
+          </h2>
+          <div style={card}>
+            <div
+              style={{
+                color: "#94a3b8",
+                fontSize: 14,
+                marginBottom: 12,
+                lineHeight: 1.6,
+              }}
+            >
+              These clients only speak the <strong>stdio</strong> MCP transport.
+              Bridge them to this HTTP endpoint with{" "}
+              <a
+                href="https://www.npmjs.com/package/mcp-remote"
+                style={{ color: "#7dd3fc" }}
+              >
+                mcp-remote
+              </a>{" "}
+              by adding the entry below to the client's MCP config
+              (Claude Desktop:{" "}
+              <code style={inlineCode}>claude_desktop_config.json</code>; Cursor /
+              Cline: their respective MCP settings file).
+            </div>
+            <pre style={pre}>
+{`{
+  "mcpServers": {
+    "archivist": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "<this-domain>/api/mcp/",
+        "--header",
+        "Authorization: Bearer <MCP_BRIDGE_TOKEN>"
+      ]
+    }
+  }
+}`}
+            </pre>
+            <div
+              style={{
+                color: "#94a3b8",
+                fontSize: 13,
+                marginTop: 12,
+                lineHeight: 1.6,
+              }}
+            >
+              Drop the last two <code style={inlineCode}>args</code> entries
+              when <code style={inlineCode}>MCP_BRIDGE_TOKEN</code> is unset.
+              Direct HTTP transport (no bridge) only works with clients that
+              speak <strong>Streamable HTTP</strong> natively.
             </div>
           </div>
         </section>
