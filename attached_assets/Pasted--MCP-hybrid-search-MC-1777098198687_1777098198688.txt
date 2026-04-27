@@ -1,0 +1,57 @@
+# Задача: обновить MCP-мост для поддержки нового hybrid search в БЗ
+
+## Контекст
+Этот проект — MCP-мост над REST API БЗ (archivist). 
+Файлы:
+- src/memory-client/client.ts — REST клиент
+- src/mcp/server.ts — регистрация MCP tools
+- src/mcp/tools.ts — схемы инструментов
+- src/mcp/handlers.ts — реализация tool handlers
+
+Сейчас экспонирует: archivist_handle, memory_ingest, memory_search,
+memory_build_context, memory_get_note.
+
+В БЗ добавили hybrid search (FTS + semantic через Voyage embeddings).
+Endpoints /api/search и /api/context/build теперь принимают опциональный
+параметр `mode: "lexical" | "semantic" | "hybrid"` с дефолтом "hybrid".
+
+## Цель
+1. Пробросить `mode` в tool schemas для memory_search и memory_build_context
+2. Обновить описания tools чтобы LLM понимал когда какой режим использовать
+3. Дефолт — "hybrid", так что существующие клиенты ничего не заметят
+4. Добавить в ответы поле searchMode чтобы было видно какой режим сработал
+
+## Технические требования
+
+### Схемы tools
+- memory_search: добавить опциональное поле `mode: enum("lexical","semantic","hybrid")`
+- memory_build_context: то же самое
+- Описание для LLM:
+  - "hybrid" (default): лучший общий выбор, комбинирует лексический и семантический поиск
+  - "semantic": для неопределённых/непрямых запросов на естественном языке
+  - "lexical": для точных совпадений имён, идентификаторов, цитат
+
+### MemoryClient
+- Обновить сигнатуры search() и buildContext() с опциональным mode
+- Пробрасывать в тело POST-запроса как есть
+
+### Handlers
+- Пробрасывать mode из tool input в MemoryClient
+- Включать searchMode в structuredContent ответа
+
+### Документация
+- Обновить README с примерами
+- Обновить ARCHIVIST_MEMORY_INTEGRATION.md (упомянут в предыдущем диагностическом отчёте)
+
+## Deliverables
+1. Обновлённые tool schemas с mode
+2. Обновлённый MemoryClient
+3. Обновлённые handlers
+4. Минимальный тест: tool call с mode="semantic" доходит до REST с правильным телом
+5. Обновлённая документация
+
+## Не меняй
+- Транспорты (HTTP streamable + stdio)
+- archivist_handle, memory_ingest, memory_get_note (они не про поиск)
+- MCP_BRIDGE_TOKEN и auth-логику
+- Обратную совместимость: вызовы без mode должны работать как раньше
